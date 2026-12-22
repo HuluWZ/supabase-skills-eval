@@ -1,0 +1,41 @@
+name: Propose a task
+description: Suggest a new SQL task (a rule from the skill, or a mistake you see models make) for the eval
+title: "task: "
+labels: ["task-proposal"]
+body:
+  - type: textarea
+    id: prompt
+    attributes:
+      label: The prompt the model would get
+      description: Plain language, like a teammate would write it. It must NOT name the rule being tested.
+      placeholder: "The app filters public.products with attributes @> '{...}' all the time. Write the migration to make that fast."
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: Setup schema
+      description: The SQL for tables that already exist when the task starts (can be empty).
+      render: sql
+  - type: textarea
+    id: rule
+    attributes:
+      label: The rule, and where it comes from
+      description: Link the rule file in the skill, or the Postgres/Supabase docs. Say what the model should do and what it often does instead.
+    validations:
+      required: true
+  - type: textarea
+    id: check
+    attributes:
+      label: How would you check it from the catalogs?
+      description: "Which of pg_index, pg_policies, pg_attribute, pg_proc, ... shows whether the answer followed the rule? Tasks graded by regexing the SQL are much weaker."
+    validations:
+      required: true
+  - type: textarea
+    id: samples
+    attributes:
+      label: A good answer and a bad answer
+      description: Both must be runnable SQL. They become the grader's tests.
+      render: sql
+    validations:
+      required: true
