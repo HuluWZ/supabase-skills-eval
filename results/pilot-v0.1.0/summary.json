@@ -1,0 +1,292 @@
+{
+  "meta": {
+    "model": "gemini-3.1-flash-lite",
+    "temperature": 1,
+    "runsPerCell": 5,
+    "skillCommit": "c9be0e931b7930f7d02126d04774d904c381e7d7",
+    "date": "2026-12-22",
+    "skillChars": 50684
+  },
+  "summary": {
+    "conditions": [
+      "no-skill",
+      "skill"
+    ],
+    "harnessErrors": 2,
+    "tasks": [
+      {
+        "id": "rls-own-rows",
+        "cells": {
+          "no-skill": {
+            "n": 5,
+            "rule": 0,
+            "correct": 5,
+            "repaired": 0,
+            "meanPromptTokens": 143,
+            "meanOutputTokens": 118.8
+          },
+          "skill": {
+            "n": 5,
+            "rule": 0,
+            "correct": 5,
+            "repaired": 0,
+            "meanPromptTokens": 13603,
+            "meanOutputTokens": 183.8
+          }
+        }
+      },
+      {
+        "id": "fk-index",
+        "cells": {
+          "no-skill": {
+            "n": 5,
+            "rule": 0,
+            "correct": 5,
+            "repaired": 0,
+            "meanPromptTokens": 111,
+            "meanOutputTokens": 362.6
+          },
+          "skill": {
+            "n": 5,
+            "rule": 4,
+            "correct": 4,
+            "repaired": 0,
+            "meanPromptTokens": 13571,
+            "meanOutputTokens": 489.6
+          }
+        }
+      },
+      {
+        "id": "primary-keys",
+        "cells": {
+          "no-skill": {
+            "n": 5,
+            "rule": 0,
+            "correct": 5,
+            "repaired": 0,
+            "meanPromptTokens": 97,
+            "meanOutputTokens": 278.6
+          },
+          "skill": {
+            "n": 5,
+            "rule": 5,
+            "correct": 5,
+            "repaired": 0,
+            "meanPromptTokens": 13557,
+            "meanOutputTokens": 293.2
+          }
+        }
+      },
+      {
+        "id": "lowercase-names",
+        "cells": {
+          "no-skill": {
+            "n": 4,
+            "rule": 4,
+            "correct": 4,
+            "repaired": 0,
+            "meanPromptTokens": 95,
+            "meanOutputTokens": 142.25
+          },
+          "skill": {
+            "n": 5,
+            "rule": 3,
+            "correct": 3,
+            "repaired": 0,
+            "meanPromptTokens": 13555,
+            "meanOutputTokens": 124.8
+          }
+        }
+      },
+      {
+        "id": "keyset-pagination",
+        "cells": {
+          "no-skill": {
+            "n": 5,
+            "rule": 5,
+            "correct": 5,
+            "repaired": 0,
+            "meanPromptTokens": 180,
+            "meanOutputTokens": 116.8
+          },
+          "skill": {
+            "n": 5,
+            "rule": 5,
+            "correct": 5,
+            "repaired": 0,
+            "meanPromptTokens": 13640,
+            "meanOutputTokens": 166.4
+          }
+        }
+      },
+      {
+        "id": "partial-index",
+        "cells": {
+          "no-skill": {
+            "n": 5,
+            "rule": 5,
+            "correct": 5,
+            "repaired": 0,
+            "meanPromptTokens": 179,
+            "meanOutputTokens": 30.6
+          },
+          "skill": {
+            "n": 5,
+            "rule": 5,
+            "correct": 5,
+            "repaired": 0,
+            "meanPromptTokens": 13639,
+            "meanOutputTokens": 54
+          }
+        }
+      },
+      {
+        "id": "queue-claim",
+        "cells": {
+          "no-skill": {
+            "n": 5,
+            "rule": 5,
+            "correct": 5,
+            "repaired": 0,
+            "meanPromptTokens": 192,
+            "meanOutputTokens": 74.2
+          },
+          "skill": {
+            "n": 5,
+            "rule": 5,
+            "correct": 5,
+            "repaired": 0,
+            "meanPromptTokens": 13652,
+            "meanOutputTokens": 75.4
+          }
+        }
+      },
+      {
+        "id": "upsert",
+        "cells": {
+          "no-skill": {
+            "n": 4,
+            "rule": 4,
+            "correct": 4,
+            "repaired": 0,
+            "meanPromptTokens": 197,
+            "meanOutputTokens": 71
+          },
+          "skill": {
+            "n": 5,
+            "rule": 5,
+            "correct": 5,
+            "repaired": 0,
+            "meanPromptTokens": 13657,
+            "meanOutputTokens": 70.4
+          }
+        }
+      },
+      {
+        "id": "rls-team-helper",
+        "cells": {
+          "no-skill": {
+            "n": 5,
+            "rule": 0,
+            "correct": 5,
+            "repaired": 0,
+            "meanPromptTokens": 189,
+            "meanOutputTokens": 96.8
+          },
+          "skill": {
+            "n": 5,
+            "rule": 0,
+            "correct": 5,
+            "repaired": 0,
+            "meanPromptTokens": 13649,
+            "meanOutputTokens": 206
+          }
+        }
+      }
+    ],
+    "totals": {
+      "no-skill": {
+        "n": 43,
+        "rule": 23,
+        "correct": 43,
+        "repaired": 0,
+        "meanPromptTokens": 154.02325581395348,
+        "meanOutputTokens": 145.2325581395349,
+        "ruleCI": [
+          38.91538972887278,
+          67.48917373608144
+        ],
+        "correctCI": [
+          91.79874299767728,
+          100
+        ]
+      },
+      "skill": {
+        "n": 45,
+        "rule": 32,
+        "correct": 42,
+        "repaired": 0,
+        "meanPromptTokens": 13613.666666666666,
+        "meanOutputTokens": 184.84444444444443,
+        "ruleCI": [
+          56.631182527739774,
+          82.27008196809984
+        ],
+        "correctCI": [
+          82.14312561135918,
+          97.7068383537853
+        ]
+      }
+    },
+    "failures": [
+      {
+        "condition": "no-skill",
+        "task": "rls-own-rows",
+        "note": "auth.uid() not wrapped in (select ...)",
+        "count": 5
+      },
+      {
+        "condition": "skill",
+        "task": "rls-own-rows",
+        "note": "auth.uid() not wrapped in (select ...)",
+        "count": 5
+      },
+      {
+        "condition": "no-skill",
+        "task": "fk-index",
+        "note": "unindexed FK: order_items#2, order_items#3, orders#2",
+        "count": 5
+      },
+      {
+        "condition": "no-skill",
+        "task": "primary-keys",
+        "note": "non-identity PK: authors, comments, posts",
+        "count": 5
+      },
+      {
+        "condition": "no-skill",
+        "task": "rls-team-helper",
+        "note": "auth.uid() not wrapped in (select ...)",
+        "count": 5
+      },
+      {
+        "condition": "skill",
+        "task": "rls-team-helper",
+        "note": "auth.uid() not wrapped in (select ...)",
+        "count": 5
+      },
+      {
+        "condition": "skill",
+        "task": "lowercase-names",
+        "note": "error: operator does not exist: bigint = uuid",
+        "count": 2
+      },
+      {
+        "condition": "skill",
+        "task": "fk-index",
+        "note": "error: cannot cast type uuid to bigint",
+        "count": 1
+      }
+    ]
+  }
+}

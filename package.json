@@ -6,10 +6,11 @@
   "description": "Small, reproducible eval: does the Supabase postgres-best-practices agent skill make a model write better SQL than no skill?",
   "scripts": {
     "fetch-skill": "bash scripts/fetch-skill.sh",
-    "test": "tsx --test src/graders.test.ts",
+    "test": "tsx --test src/*.test.ts",
     "eval": "tsx src/run.ts",
     "report": "tsx src/report.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "site": "tsx src/build-site.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.2.17"

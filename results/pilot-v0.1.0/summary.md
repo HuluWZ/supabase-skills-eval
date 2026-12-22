@@ -2,22 +2,25 @@ Model: `gemini-3.1-flash-lite`, temperature 1, 5 runs per task and condition, sk
 
 2 runs failed in the harness (rate limit or network) and are excluded.
 
-| Task | Rule probed | No skill: follows rule | With skill: follows rule | No skill: correct | With skill: correct |
-|---|---|---|---|---|---|
-| rls-own-rows | | 0/5 | 0/5 | 5/5 | 5/5 |
-| fk-index | | 0/5 | 4/5 | 5/5 | 4/5 |
-| primary-keys | | 0/5 | 5/5 | 5/5 | 5/5 |
-| lowercase-names | | 4/4 | 3/5 | 4/4 | 3/5 |
-| keyset-pagination | | 5/5 | 5/5 | 5/5 | 5/5 |
-| partial-index | | 5/5 | 5/5 | 5/5 | 5/5 |
-| queue-claim | | 5/5 | 5/5 | 5/5 | 5/5 |
-| upsert | | 4/4 | 5/5 | 4/4 | 5/5 |
-| rls-team-helper | | 0/5 | 0/5 | 5/5 | 5/5 |
-| **All tasks** | | **23/43** | **32/45** | **43/43** | **42/45** |
+Rule adherence per task (runs that follow the rule / valid runs):
 
-Follows the rule overall: **53%** without the skill (95% CI 39-67%) vs **71%** with it (95% CI 57-82%).
+| Task | no-skill | skill |
+|---|---|---|
+| rls-own-rows | 0/5 | 0/5 |
+| fk-index | 0/5 | 4/5 |
+| primary-keys | 0/5 | 5/5 |
+| lowercase-names | 4/4 | 3/5 |
+| keyset-pagination | 5/5 | 5/5 |
+| partial-index | 5/5 | 5/5 |
+| queue-claim | 5/5 | 5/5 |
+| upsert | 4/4 | 5/5 |
+| rls-team-helper | 0/5 | 0/5 |
+| **All tasks** | **23/43 (53%)** | **32/45 (71%)** |
 
-Cost: mean prompt tokens per call 154 without the skill, 13614 with it (88.4x). Output tokens 145 vs 185.
+| Condition | Follows rule (95% CI) | Functionally correct | Mean prompt tokens | Repair rounds |
+|---|---|---|---|---|
+| no-skill | 53% (39-67%) | 100% | 154 | 0 |
+| skill | 71% (57-82%) | 93% | 13614 | 0 |
 
 Failure reasons:
 - 5x no-skill: rls-own-rows: auth.uid() not wrapped in (select ...)
