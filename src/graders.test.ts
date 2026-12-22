@@ -66,6 +66,37 @@ const cases: Record<string, { good: string; bad: string; badNote: RegExp }> = {
       insert into public.settings (user_id, key, value) select $1,$2,$3 where not exists (select 1 from public.settings where user_id=$1 and key=$2);`,
     badNote: /ON CONFLICT/,
   },
+  "data-types": {
+    good: `create table orders (id bigint generated always as identity primary key, customer_email text not null, total_price numeric(10,2) not null, is_paid boolean not null default false, placed_at timestamptz not null default now());`,
+    bad: `create table orders (id int primary key, customer_email varchar(255), total_price float8, is_paid boolean, placed_at timestamp);`,
+    badNote: /weak type/,
+  },
+  "jsonb-gin": {
+    good: `create index products_attributes_gin on public.products using gin (attributes);`,
+    bad: `create index products_attributes_btree on public.products (attributes);`,
+    badNote: /not gin/,
+  },
+  "composite-order": {
+    good: `create index orders_status_created_idx on public.orders (status, created_at);`,
+    bad: `create index orders_created_status_idx on public.orders (created_at, status);`,
+    badNote: /equality column should lead/,
+  },
+  "covering-index": {
+    good: `create index orders_status_idx on public.orders (status) include (customer_id, total);`,
+    bad: `create index orders_status_idx on public.orders (status);`,
+    badNote: /index-only scan/,
+  },
+  "batch-insert": {
+    good: `insert into public.events (user_id, action) values (1,'click'),(1,'view'),(2,'click'),(2,'view'),(3,'click'),(3,'view');`,
+    bad: `insert into public.events values (1,'click'); insert into public.events values (1,'view'); insert into public.events values (2,'click'); insert into public.events values (2,'view'); insert into public.events values (3,'click'); insert into public.events values (3,'view');`,
+    badNote: /separate INSERT/,
+  },
+  "full-text-search": {
+    good: `alter table public.articles add column search_vector tsvector generated always as (to_tsvector('english', coalesce(title,'') || ' ' || coalesce(content,''))) stored;
+      create index articles_search_idx on public.articles using gin (search_vector);`,
+    bad: `alter table public.articles add column search_vector tsvector generated always as (to_tsvector('english', coalesce(title,'') || ' ' || coalesce(content,''))) stored;`,
+    badNote: /no GIN index/,
+  },
   "rls-team-helper": {
     good: `create schema private;
       create function private.is_member(t bigint) returns boolean language sql security definer set search_path = '' as $$

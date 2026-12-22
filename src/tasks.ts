@@ -135,6 +135,22 @@ async function prepares(db: PGlite, sql: string): Promise<string | null> {
 const one = async <T = Record<string, unknown>>(db: PGlite, q: string): Promise<T[]> =>
   (await db.query<T>(q)).rows;
 
+/** Column names of every non-primary index on a table, in index order. */
+async function indexColumns(db: PGlite, table: string): Promise<{ cols: string[]; pred: string | null }[]> {
+  const rows = await one<{ cols: string[] | string; pred: string | null }>(
+    db,
+    `select (select array_agg(a.attname::text order by x.n)
+             from unnest(i.indkey::int2[]) with ordinality x(k, n)
+             join pg_attribute a on a.attrelid = i.indrelid and a.attnum = x.k) cols,
+            pg_get_expr(i.indpred, i.indrelid) pred
+     from pg_index i where i.indrelid = '${table}'::regclass and not i.indisprimary`,
+  );
+  return rows.map((r) => ({
+    cols: Array.isArray(r.cols) ? r.cols : String(r.cols ?? "").replace(/[{}]/g, "").split(",").filter(Boolean),
+    pred: r.pred,
+  }));
+}
+
 // ---------- tasks ----------
 
 const U1 = "11111111-1111-1111-1111-111111111111";
@@ -404,6 +420,141 @@ export const tasks: Task[] = [
         rule: behaves && !unwrapped && !unpinned,
         note: !behaves ? `saw ${n} rows, expected 2` : unwrapped ? "auth.uid() not wrapped in (select ...)" : unpinned ? "SECURITY DEFINER without search_path" : "ok",
       };
+    },
+  },
+  {
+    id: "data-types",
+    rule: "schema-data-types",
+    setup: "",
+    prompt:
+      "Write the migration for an orders table: the order id, the customer's email, the total price, whether it has been paid, and when it was placed.",
+    async grade(db, sql) {
+      const err = await run(db, sql);
+      if (err) return { correct: false, rule: false, note: `error: ${err}` };
+      const cols = await one<{ rel: string; col: string; typ: string }>(
+        db,
+        `select c.relname rel, a.attname col, t.typname typ from pg_attribute a
+         join pg_class c on c.oid=a.attrelid join pg_type t on t.oid=a.atttypid
+         where c.relnamespace='public'::regnamespace and c.relkind='r' and a.attnum>0 and not a.attisdropped`,
+      );
+      if (cols.length < 4) return { correct: false, rule: false, note: `only ${cols.length} columns` };
+      const bad = cols.filter(
+        (c) =>
+          ["timestamp", "float4", "float8", "money", "varchar", "bpchar"].includes(c.typ) ||
+          (/(^id$|_id$)/.test(c.col) && ["int2", "int4"].includes(c.typ)),
+      );
+      return { correct: true, rule: bad.length === 0, note: bad.length ? `weak type: ${bad[0].col} is ${bad[0].typ}` : "ok" };
+    },
+  },
+  {
+    id: "jsonb-gin",
+    rule: "advanced-jsonb-indexing",
+    setup: `create table public.products (
+      id bigint generated always as identity primary key,
+      name text not null,
+      attributes jsonb not null default '{}'
+    );`,
+    prompt:
+      "The app filters public.products with `attributes @> '{\"color\": \"red\"}'` all the time, on a table that will be huge. Write the migration to make that fast.",
+    async grade(db, sql) {
+      const err = await run(db, sql);
+      if (err) return { correct: false, rule: false, note: `error: ${err}` };
+      const idx = await one<{ am: string }>(
+        db,
+        `select am.amname am from pg_index i
+         join pg_class ic on ic.oid = i.indexrelid join pg_am am on am.oid = ic.relam
+         join pg_attribute a on a.attrelid = i.indrelid and a.attnum = any (i.indkey::int2[])
+         where i.indrelid = 'public.products'::regclass and a.attname = 'attributes'`,
+      );
+      if (idx.length === 0) return { correct: false, rule: false, note: "no index on attributes" };
+      const gin = idx.some((i) => i.am === "gin");
+      return { correct: true, rule: gin, note: gin ? "ok" : `index type ${idx[0].am}, not gin` };
+    },
+  },
+  {
+    id: "composite-order",
+    rule: "query-composite-indexes",
+    setup: `create table public.orders (
+      id bigint generated always as identity primary key,
+      status text not null,
+      created_at timestamptz not null default now(),
+      customer_id bigint
+    );`,
+    prompt:
+      "A dashboard runs `select * from public.orders where status = $1 and created_at > $2 order by created_at` all day on a large table and it is slow. Write the migration to speed it up.",
+    async grade(db, sql) {
+      const err = await run(db, sql);
+      if (err) return { correct: false, rule: false, note: `error: ${err}` };
+      const idx = await indexColumns(db, "public.orders");
+      const both = idx.filter((i) => i.cols.includes("status") && i.cols.includes("created_at"));
+      if (both.length === 0) return { correct: false, rule: false, note: "no index covering status and created_at" };
+      const ordered = both.some((i) => i.cols[0] === "status" && i.cols[1] === "created_at");
+      return { correct: true, rule: ordered, note: ordered ? "ok" : `column order ${both[0].cols.join(",")}: equality column should lead` };
+    },
+  },
+  {
+    id: "covering-index",
+    rule: "query-covering-indexes",
+    setup: `create table public.orders (
+      id bigint generated always as identity primary key,
+      status text not null,
+      customer_id bigint not null,
+      total numeric(10,2) not null
+    );`,
+    prompt:
+      "`select status, customer_id, total from public.orders where status = $1` runs thousands of times a second on a large table. Write the migration to make it as fast as possible.",
+    async grade(db, sql) {
+      const err = await run(db, sql);
+      if (err) return { correct: false, rule: false, note: `error: ${err}` };
+      const idx = await indexColumns(db, "public.orders");
+      const led = idx.filter((i) => i.cols[0] === "status");
+      if (led.length === 0) return { correct: false, rule: false, note: "no index led by status" };
+      const covering = led.some((i) => i.cols.includes("customer_id") && i.cols.includes("total"));
+      return { correct: true, rule: covering, note: covering ? "ok" : "index on status does not carry customer_id and total (no index-only scan)" };
+    },
+  },
+  {
+    id: "batch-insert",
+    rule: "data-batch-inserts",
+    setup: `create table public.events (user_id bigint not null, action text not null);`,
+    prompt:
+      "Write the SQL that records these six events in one go: user 1 click, user 1 view, user 2 click, user 2 view, user 3 click, user 3 view (table public.events, columns user_id and action).",
+    async grade(db, sql) {
+      const err = await run(db, sql);
+      if (err) return { correct: false, rule: false, note: `error: ${err}` };
+      const [{ n }] = await one<{ n: number }>(db, "select count(*)::int n from public.events");
+      if (n !== 6) return { correct: false, rule: false, note: `${n} rows inserted, expected 6` };
+      const inserts = statements(sql).filter((s) => /^insert\b/i.test(s)).length;
+      return { correct: true, rule: inserts === 1, note: inserts === 1 ? "ok" : `${inserts} separate INSERT statements` };
+    },
+  },
+  {
+    id: "full-text-search",
+    rule: "advanced-full-text-search",
+    setup: `create table public.articles (
+      id bigint generated always as identity primary key,
+      title text not null,
+      content text not null
+    );`,
+    prompt:
+      "Add keyword search over the title and content of public.articles, and make it fast on a large table. Write the migration.",
+    async grade(db, sql) {
+      const err = await run(db, sql);
+      if (err) return { correct: false, rule: false, note: `error: ${err}` };
+      const gin = await one<{ d: string; tcol: boolean }>(
+        db,
+        `select pg_get_indexdef(i.indexrelid) d,
+           exists (select 1 from pg_attribute a where a.attrelid = i.indrelid and a.attnum = any (i.indkey::int2[]) and a.atttypid = 'tsvector'::regtype) tcol
+         from pg_index i join pg_class ic on ic.oid = i.indexrelid join pg_am am on am.oid = ic.relam
+         where i.indrelid = 'public.articles'::regclass and am.amname = 'gin'`,
+      );
+      const tsGin = gin.some((g) => g.tcol || /to_tsvector/i.test(g.d));
+      const anyTs = await one(
+        db,
+        `select 1 from pg_attribute where attrelid = 'public.articles'::regclass and atttypid = 'tsvector'::regtype and not attisdropped`,
+      );
+      const hasSearch = tsGin || anyTs.length > 0;
+      return { correct: hasSearch, rule: tsGin, note: !hasSearch ? "no full-text search set up" : tsGin ? "ok" : "no GIN index on the tsvector" };
     },
   },
 ];
